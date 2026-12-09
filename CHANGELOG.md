@@ -11,6 +11,7 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 ### Changed
 
+- Rust projects now build with `Kubuno.Rust.Sdk` 1.1.2, which fixes the workspace build arguments being passed to cargo as a single argument.
 - **The repository is organised by platform.** The server (its sources, Cargo files and Visual Studio
   project) moves to `server/` with its history, and `mobile/` is reserved for the mobile apps. The `.kbpkg` is
   unchanged (same files, same contents); the build script, the CI workflows and the Visual Studio solution
