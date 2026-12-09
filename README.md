@@ -78,6 +78,8 @@ bash build_kbpkg.sh                         # → dist/stt-<version>-<os>-<arch>
 bash build_kbpkg.sh --install               # build + install into the local store + restart
 ```
 
+**Visual Studio.** Open `Kubuno.Stt.slnx` in Visual Studio Community: it lists the Rust server (`server/Kubuno.Stt.Server.rsproj`, built through the Kubuno Rust SDK). The Kubuno Visual Studio extension (repository `vskubuno`) provides the Rust project support. The command-line workflow above works unchanged.
+
 ## Tech stack
 
 Rust 2021 · Axum 0.7 · Tokio · `whisper-rs` (whisper.cpp) · `hound` (WAV).
