@@ -103,6 +103,13 @@ struct AppState {
     settings:   Arc<Mutex<GlobalSettings>>,
     whisper_cache: Arc<Mutex<HashMap<PathBuf, Arc<WhisperContext>>>>,
     downloads:  Arc<Mutex<HashMap<String, DownloadStatus>>>,
+    /// Demo mode (`KUBUNO_DEMO_MODE=1`): nothing is downloaded from the network.
+    demo:       bool,
+}
+
+/// Parses the demo switch the core hands to every module (1 / true / yes / on).
+fn demo_flag(value: Option<&str>) -> bool {
+    value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 // ── Config persistence ───────────────────────────────────────────────────────
@@ -293,6 +300,7 @@ async fn status(State(state): State<AppState>, Query(q): Query<LangQuery>) -> im
         "enabled":         enabled,
         "silence_ms":      s.silence_ms,
         "sound_threshold": s.sound_threshold,
+        "demo":            state.demo,
     }))
 }
 
@@ -501,6 +509,12 @@ struct DownloadDto { engine: String, model: String }
 
 async fn admin_download(State(state): State<AppState>, Extension(caller): Extension<auth::Caller>, Json(dto): Json<DownloadDto>) -> Response {
     if let Some(r) = admin_denied(&caller) { return r; }
+    // The download reaches a third-party host: refused in the demo.
+    if state.demo {
+        return (StatusCode::FORBIDDEN, Json(json!({
+            "error": "DEMO_DISABLED", "message": "Disabled in the demo", "demo": true,
+        }))).into_response();
+    }
     let key = format!("{}/{}", dto.engine, dto.model);
     let Some(url) = catalog::model_url(&dto.engine, &dto.model) else {
         return (StatusCode::BAD_REQUEST, Json(json!({ "error": "unknown model" }))).into_response();
@@ -630,6 +644,7 @@ async fn main() -> anyhow::Result<()> {
         settings:   Arc::new(Mutex::new(GlobalSettings::default())),
         whisper_cache: Arc::new(Mutex::new(HashMap::new())),
         downloads:  Arc::new(Mutex::new(HashMap::new())),
+        demo:       demo_flag(std::env::var("KUBUNO_DEMO_MODE").ok().as_deref()),
     };
     *state.config.lock().expect("cfg") = load_config(&state);
     *state.enabled.lock().expect("enabled") = load_enabled(&state);
@@ -668,4 +683,20 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!(%addr, "module stt à l'écoute");
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod demo_tests {
+    use super::demo_flag;
+
+    #[test]
+    fn demo_flag_parses_like_the_other_modules() {
+        for on in ["1", "true", "TRUE", " yes ", "on"] {
+            assert!(demo_flag(Some(on)), "{on}");
+        }
+        for off in ["", "0", "false", "no", "off", "2"] {
+            assert!(!demo_flag(Some(off)), "{off}");
+        }
+        assert!(!demo_flag(None));
+    }
 }
