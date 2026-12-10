@@ -9,6 +9,8 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-10
+
 ### Added
 - **Demo mode** (`KUBUNO_DEMO_MODE=1`, set by the core on a public demo). Downloading a speech model is refused with HTTP 403 ("Disabled in the demo"); `GET /status` reports `demo: true`.
 
